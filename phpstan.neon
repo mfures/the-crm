@@ -7,3 +7,6 @@ parameters:
         - app
         - database
         - routes
+        - modules
+    excludePaths:
+        - modules/*/tests

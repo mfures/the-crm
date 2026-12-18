@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\IndexCustomerRequest;
 use App\Http\Requests\StoreCustomerRequest;
 use App\Http\Requests\UpdateCustomerRequest;
+use App\Http\Resources\CustomerProfileResource;
 use App\Http\Resources\CustomerResource;
 use App\Models\Customer;
+use App\Profile\ProfileSections;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class CustomerController extends Controller
@@ -28,9 +30,9 @@ class CustomerController extends Controller
         return new CustomerResource(Customer::create($request->validated()));
     }
 
-    public function show(Customer $customer): CustomerResource
+    public function show(Customer $customer, ProfileSections $sections): CustomerProfileResource
     {
-        return new CustomerResource($customer);
+        return new CustomerProfileResource($customer, $sections);
     }
 
     public function update(UpdateCustomerRequest $request, Customer $customer): CustomerResource

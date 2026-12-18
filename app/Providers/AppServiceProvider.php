@@ -15,7 +15,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Disabled modules are registered too. Each one decides what its own flag switches off.
+        foreach (config('modules') as $module) {
+            $this->app->register($module['provider']);
+        }
     }
 
     /**

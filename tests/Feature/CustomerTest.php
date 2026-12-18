@@ -2,6 +2,7 @@
 
 use App\Models\Customer;
 use App\Models\User;
+use App\Profile\ProfileSections;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 
@@ -26,6 +27,7 @@ test('the phone is optional', function () {
 });
 
 test('a customer can be viewed', function () {
+    $this->app->instance(ProfileSections::class, new ProfileSections([]));
     $customer = Customer::factory()->create();
 
     $this->getJson("/api/customers/{$customer->id}")->assertOk()->assertExactJson(['data' => [
@@ -35,6 +37,7 @@ test('a customer can be viewed', function () {
         'phone' => $customer->phone,
         'created_at' => $customer->created_at->toJSON(),
         'updated_at' => $customer->updated_at->toJSON(),
+        'modules' => [],
     ]]);
 });
 
