@@ -39,7 +39,16 @@ Content-Type: application/json
     client.global.set("customer_id", response.body.data.id);
 %}
 
-### 4. List events (200). Saves the IDs of three events, found by name.
+### 4. Edit the customer (200). Only the phone is sent, so the name and email stay the same.
+PUT {{host}}/api/customers/{{customer_id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "phone": "+385 91 555 0200"
+}
+
+### 5. List events (200). Saves the IDs of three events, found by name.
 GET {{host}}/api/tickets/events
 Authorization: Bearer {{token}}
 
@@ -51,7 +60,7 @@ Authorization: Bearer {{token}}
     client.global.set("started_id", eventId("Opening Gala"));
 %}
 
-### 5. Buy two tickets (201). Paid at once, with fiscalization still pending. Saves the order ID.
+### 6. Buy two tickets (201). Paid at once, with fiscalization still pending. Saves the order ID.
 POST {{host}}/api/tickets/orders
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -66,15 +75,15 @@ Content-Type: application/json
     client.global.set("order_id", response.body.data.id);
 %}
 
-### 6. Show the order (200). Repeat it until fiscalization is confirmed. The mock fails at random, so this can take a few attempts.
+### 7. Show the order (200). Repeat it until fiscalization is confirmed. The mock fails at random, so this can take a few attempts.
 GET {{host}}/api/tickets/orders/{{order_id}}
 Authorization: Bearer {{token}}
 
-### 7. Show the customer profile (200). The order is under modules.tickets.
+### 8. Show the customer profile (200). The order is under modules.tickets.
 GET {{host}}/api/customers/{{customer_id}}
 Authorization: Bearer {{token}}
 
-### 8. Buy the last ticket (201)
+### 9. Buy the last ticket (201)
 POST {{host}}/api/tickets/orders
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -85,7 +94,7 @@ Content-Type: application/json
   "quantity": 1
 }
 
-### 9. Try to buy it again (409)
+### 10. Try to buy it again (409)
 POST {{host}}/api/tickets/orders
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -96,7 +105,7 @@ Content-Type: application/json
   "quantity": 1
 }
 
-### 10. Buy a ticket for an event that has already started (422)
+### 11. Buy a ticket for an event that has already started (422)
 POST {{host}}/api/tickets/orders
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -107,8 +116,8 @@ Content-Type: application/json
   "quantity": 1
 }
 
-### 11. No token (401)
+### 12. No token (401)
 GET {{host}}/api/customers
 
-### 12. Everything the mock has recorded (200). Each order appears at most once. New orders show up after a few seconds.
+### 13. Everything the mock has recorded (200). Each order appears at most once. New orders show up after a few seconds.
 GET {{mock}}/reports

@@ -55,7 +55,7 @@ Open `demo.http` in PhpStorm and run the requests from top to bottom. The token 
 - **Tickets module** (`modules/Tickets`): events, orders, tickets and fiscalization, with its own routes, migrations, seeder and tests.
 - **Mock** (`fiscalization-mock/`): a separate service in `compose.yaml` that stands in for the external one.
 
-Dependencies point one way, from the module to the core. Only `config/modules.php` names modules, and a test fails if `app/`, `database/`, `routes/` or `tests/` mention one. The core offers two places to plug in: profile sections and seeders, both collected through container tags.
+Dependencies point one way, from the module to the core. Only `config/modules.php` names modules, and a test fails if `app/`, `database/`, `routes/` or `tests/` contain the `Modules\` namespace. The core offers two places to plug in: profile sections and seeders, both collected through container tags.
 
 To add a module:
 
@@ -65,6 +65,14 @@ To add a module:
 4. Register the routes and tag the profile section only when `config('modules.<name>.enabled')` is true.
 5. Add the provider and the `enabled` flag to `config/modules.php`.
 6. Put tests in `modules/<Name>/tests`. They run with the others.
+
+## Key decisions
+
+- **`User` and `Customer` are separate.** Employees log in and customers do not, so a customer needs no password or access rights. I rejected one table with a role column, because every query and permission check would have to tell the two apart.
+- **Tickets are reserved with one conditional `UPDATE`.** The check and the change are a single statement, so two buyers cannot both take the last ticket. I rejected reading the count and then saving it, because another buyer can get in between the two steps.
+- **The `pending` fiscalization is saved in the same transaction as the order.** Every paid order therefore has a visible status, even if its job never reaches the queue. I rejected creating the record inside the job, because a lost job would leave no trace.
+- **Every attempt sends the same idempotency key, the order ID.** After a timeout we cannot know whether the report was recorded, and a repeated key makes the retry safe. I rejected a new key per attempt, because the service would record the order twice.
+- **A lost job is found by comparing records with the queue.** Every minute, a command dispatches a new job for each `pending` record that is over a minute old and has no row in the `jobs` table. I rejected dispatching again by age alone, because that would duplicate jobs that are only waiting for their next attempt.
 
 ## Open questions
 
@@ -77,10 +85,18 @@ Not implemented. I would let the report finish, because after a timeout we canno
 ## Assumptions
 
 - Employees buy on behalf of customers.
+- Events come from the seeder. There is no endpoint for creating them.
 - All prices are in euros. They are stored as whole cents, and no currency is stored.
 - An order has at most 10 tickets, all for one event.
 - Payment is simulated and always succeeds. We only handle the fiscalization.
 - The external service honours the idempotency key: a repeated key returns the original confirmation number. Without this, a retry after a timeout could report an order twice.
+
+## Known limitations
+
+- A double-clicked purchase creates two orders, because the purchase endpoint does not recognise a repeated request.
+- Finding lost jobs works only with the `database` queue connection, for simplicity.
+- The profile returns all orders of a customer at once, without pagination.
+- There are no roles: every employee can do everything.
 
 ## Next steps
 
