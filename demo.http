@@ -1,0 +1,114 @@
+# A walkthrough for PhpStorm's HTTP client. Run the requests from top to bottom.
+# Tokens and IDs are saved automatically. It expects freshly seeded data:
+#
+#     ./vendor/bin/sail artisan migrate:fresh --seed
+
+# Change these if you changed APP_PORT or FISCALIZATION_MOCK_PORT in .env.
+@host = http://localhost:8000
+@mock = http://localhost:8001
+
+### 1. Log in as an employee (200). Saves the token.
+POST {{host}}/api/login
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "password"
+}
+
+> {%
+    client.global.set("token", response.body.token);
+%}
+
+### 2. Search customers by name, email or phone (200)
+GET {{host}}/api/customers?search=horvat
+Authorization: Bearer {{token}}
+
+### 3. Create a customer (201). Saves the customer ID. The email is new on every run.
+POST {{host}}/api/customers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Iva Demo",
+  "email": "iva.demo.{{$timestamp}}@example.com",
+  "phone": "+385 91 555 0199"
+}
+
+> {%
+    client.global.set("customer_id", response.body.data.id);
+%}
+
+### 4. List events (200). Saves the IDs of three events, found by name.
+GET {{host}}/api/tickets/events
+Authorization: Bearer {{token}}
+
+> {%
+    const eventId = (name) => response.body.data.find((event) => event.name.startsWith(name)).id;
+
+    client.global.set("festival_id", eventId("Summer Music Festival"));
+    client.global.set("last_ticket_id", eventId("Chamber Concert"));
+    client.global.set("started_id", eventId("Opening Gala"));
+%}
+
+### 5. Buy two tickets (201). Paid at once, with fiscalization still pending. Saves the order ID.
+POST {{host}}/api/tickets/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "customer_id": {{customer_id}},
+  "event_id": {{festival_id}},
+  "quantity": 2
+}
+
+> {%
+    client.global.set("order_id", response.body.data.id);
+%}
+
+### 6. Show the order (200). Repeat it until fiscalization is confirmed. The mock fails at random, so this can take a few attempts.
+GET {{host}}/api/tickets/orders/{{order_id}}
+Authorization: Bearer {{token}}
+
+### 7. Show the customer profile (200). The order is under modules.tickets.
+GET {{host}}/api/customers/{{customer_id}}
+Authorization: Bearer {{token}}
+
+### 8. Buy the last ticket (201)
+POST {{host}}/api/tickets/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "customer_id": {{customer_id}},
+  "event_id": {{last_ticket_id}},
+  "quantity": 1
+}
+
+### 9. Try to buy it again (409)
+POST {{host}}/api/tickets/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "customer_id": {{customer_id}},
+  "event_id": {{last_ticket_id}},
+  "quantity": 1
+}
+
+### 10. Buy a ticket for an event that has already started (422)
+POST {{host}}/api/tickets/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "customer_id": {{customer_id}},
+  "event_id": {{started_id}},
+  "quantity": 1
+}
+
+### 11. No token (401)
+GET {{host}}/api/customers
+
+### 12. Everything the mock has recorded (200). Each order appears at most once. New orders show up after a few seconds.
+GET {{mock}}/reports
