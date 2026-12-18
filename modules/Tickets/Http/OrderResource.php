@@ -7,7 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Modules\Tickets\Models\Order;
 
 /**
- * Expects the event and tickets to be loaded.
+ * Expects the event, tickets and fiscalization to be loaded.
  *
  * @mixin Order
  */
@@ -28,6 +28,7 @@ class OrderResource extends JsonResource
             'created_at' => $this->created_at,
             'event' => new EventResource($this->event),
             'tickets' => $this->tickets->map->only(['id', 'code']),
+            'fiscalization' => $this->fiscalization->only(['status', 'attempts', 'confirmation_number']),
         ];
     }
 }

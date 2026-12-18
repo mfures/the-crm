@@ -16,11 +16,11 @@ class OrderController extends Controller
             $request->integer('quantity'),
         );
 
-        return new OrderResource($order->load(['event', 'tickets']));
+        return new OrderResource($order->load(['event', 'tickets', 'fiscalization']));
     }
 
     public function show(Order $order): OrderResource
     {
-        return new OrderResource($order->load(['event', 'tickets']));
+        return new OrderResource($order->load(['event', 'tickets', 'fiscalization']));
     }
 }

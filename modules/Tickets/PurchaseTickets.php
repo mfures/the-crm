@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Tickets\Models\Event;
+use Modules\Tickets\Models\FiscalizationStatus;
 use Modules\Tickets\Models\Order;
 use Modules\Tickets\Models\OrderStatus;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -47,6 +48,11 @@ class PurchaseTickets
                 // Random, so a code cannot be guessed from another one.
                 $order->tickets()->create(['code' => Str::upper(Str::random(16))]);
             }
+
+            $order->fiscalization()->create(['status' => FiscalizationStatus::Pending]);
+
+            // Waits for the outermost transaction, which may belong to the caller. A rollback sends nothing.
+            ReportOrder::dispatch($order->id)->afterCommit();
 
             return $order;
         });

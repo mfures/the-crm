@@ -3,6 +3,10 @@ includes:
 
 parameters:
     level: 6
+    # Where env() may be called.
+    configDirectories:
+        - config
+        - modules/*/config
     paths:
         - app
         - database

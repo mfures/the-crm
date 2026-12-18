@@ -28,6 +28,7 @@ test('the profile shows only this customer\'s orders, newest first, with event a
         ->assertOk()
         ->assertJsonPath('data.modules.tickets.*.id', [$newer->id, $older->id])
         ->assertJsonPath('data.modules.tickets.*.event.name', ['Play', 'Concert'])
+        ->assertJsonPath('data.modules.tickets.*.fiscalization.status', ['pending', 'pending'])
         ->assertJsonPath('data.modules.tickets.0.tickets.*.code', $newer->tickets->pluck('code')->all())
         ->assertJsonPath('data.modules.tickets.1.tickets.*.code', $older->tickets->pluck('code')->all());
 });

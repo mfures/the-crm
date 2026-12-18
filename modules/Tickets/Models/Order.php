@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -19,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property int $total_cents
  * @property OrderStatus $status
  * @property Carbon $created_at
+ * @property Fiscalization $fiscalization Created together with the order, so it is never missing.
  */
 #[Table('ticket_orders')]
 #[Fillable(['customer_id', 'event_id', 'quantity', 'unit_price_cents', 'total_cents', 'status'])]
@@ -48,5 +50,13 @@ class Order extends Model
     public function tickets(): HasMany
     {
         return $this->hasMany(Ticket::class);
+    }
+
+    /**
+     * @return HasOne<Fiscalization, $this>
+     */
+    public function fiscalization(): HasOne
+    {
+        return $this->hasOne(Fiscalization::class);
     }
 }

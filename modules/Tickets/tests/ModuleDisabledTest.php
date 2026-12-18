@@ -3,12 +3,16 @@
 use App\Models\Customer;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Modules\Tickets\Models\Event;
+use Modules\Tickets\Models\FiscalizationStatus;
 use Modules\Tickets\PurchaseTickets;
 
 /**
@@ -62,4 +66,31 @@ test('its migrations and seeder still run', function () {
     $this->seed(DatabaseSeeder::class);
 
     expect(Event::count())->toBeGreaterThan(0);
+});
+
+test('a paid order is still reported, also when its job was lost or has failed', function () {
+    Http::fakeSequence()->pushStatus(500)->push(['confirmation_number' => 'FISC-1']);
+    $order = app(PurchaseTickets::class)->handle(Customer::factory()->create()->id, Event::factory()->create()->id, 1);
+    $work = fn () => $this->artisan('queue:work', ['--once' => true, '--sleep' => 0])->run();
+
+    DB::table('jobs')->delete();
+    $this->travel(2)->minutes();
+    $this->artisan('tickets:recover-fiscalizations')->assertSuccessful()->run();
+    $work();
+    expect($order->fiscalization->refresh())->attempts->toBe(1);
+
+    DB::table('jobs')->delete();
+    $order->fiscalization->update(['status' => FiscalizationStatus::Failed]);
+    $this->artisan('tickets:retry-fiscalizations')->assertSuccessful()->run();
+    $work();
+
+    expect($order->fiscalization->refresh())->status->toBe(FiscalizationStatus::Confirmed);
+});
+
+test('recovery is still scheduled every minute', function () {
+    $events = collect(app(Schedule::class)->events())
+        ->filter(fn ($event) => str_contains($event->command, 'tickets:recover-fiscalizations'));
+
+    expect($events)->toHaveCount(1)
+        ->and($events->first()->expression)->toBe('* * * * *');
 });

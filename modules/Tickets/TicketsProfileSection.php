@@ -21,7 +21,7 @@ class TicketsProfileSection implements ProfileSection
      */
     public function data(Customer $customer): array
     {
-        $orders = Order::with(['event', 'tickets'])
+        $orders = Order::with(['event', 'tickets', 'fiscalization'])
             ->where('customer_id', $customer->id)
             ->latest()
             ->orderByDesc('id') // Orders from the same second. UUIDs from HasUuids are ordered by time.

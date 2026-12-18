@@ -58,6 +58,22 @@ services:
         depends_on:
             mysql:
                 condition: service_healthy
+    # Stands in for the external fiscalization service. Plain PHP, not part of the Laravel app.
+    fiscalization-mock:
+        image: 'sail-8.3/app'
+        command: php -S 0.0.0.0:80 index.php
+        restart: unless-stopped
+        ports:
+            - '${FISCALIZATION_MOCK_PORT:-8001}:80'
+        environment:
+            WWWUSER: '${WWWUSER}'
+            # PHP's built-in server handles one request at a time without this.
+            PHP_CLI_SERVER_WORKERS: 10
+            FISCALIZATION_MOCK_MODE: '${FISCALIZATION_MOCK_MODE:-random}'
+        volumes:
+            - './fiscalization-mock:/var/www/html'
+        networks:
+            - sail
     mysql:
         image: 'mysql:8.4'
         ports:

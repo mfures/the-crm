@@ -61,6 +61,8 @@ test('a purchase that does not fit returns 409 and saves nothing', function (int
     expect($event->refresh()->sold)->toBe($sold);
     $this->assertDatabaseEmpty('ticket_orders');
     $this->assertDatabaseEmpty('tickets');
+    $this->assertDatabaseEmpty('ticket_fiscalizations');
+    $this->assertDatabaseEmpty('jobs');
 })->with([
     'sold out' => [10, 1],
     'more than what remains' => [8, 3],
