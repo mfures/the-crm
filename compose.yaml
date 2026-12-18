@@ -1,11 +1,11 @@
 services:
     laravel.test:
         build:
-            context: './vendor/laravel/sail/runtimes/8.6'
+            context: './vendor/laravel/sail/runtimes/8.3'
             dockerfile: Dockerfile
             args:
                 WWWGROUP: '${WWWGROUP}'
-        image: 'sail-8.6/app'
+        image: 'sail-8.3/app'
         extra_hosts:
             - 'host.docker.internal:host-gateway'
         ports:
@@ -22,7 +22,42 @@ services:
         networks:
             - sail
         depends_on:
-            - mysql
+            mysql:
+                condition: service_healthy
+    # Before the first migration the worker exits because its tables are missing.
+    # The restart policy brings it back until they exist.
+    queue:
+        image: 'sail-8.3/app'
+        command: php artisan queue:work --tries=3
+        restart: unless-stopped
+        extra_hosts:
+            - 'host.docker.internal:host-gateway'
+        environment:
+            WWWUSER: '${WWWUSER}'
+            LARAVEL_SAIL: 1
+        volumes:
+            - '.:/var/www/html'
+        networks:
+            - sail
+        depends_on:
+            mysql:
+                condition: service_healthy
+    scheduler:
+        image: 'sail-8.3/app'
+        command: php artisan schedule:work
+        restart: unless-stopped
+        extra_hosts:
+            - 'host.docker.internal:host-gateway'
+        environment:
+            WWWUSER: '${WWWUSER}'
+            LARAVEL_SAIL: 1
+        volumes:
+            - '.:/var/www/html'
+        networks:
+            - sail
+        depends_on:
+            mysql:
+                condition: service_healthy
     mysql:
         image: 'mysql:8.4'
         ports:
@@ -45,8 +80,11 @@ services:
                 - CMD
                 - mysqladmin
                 - ping
+                # TCP, because the temporary server used during first-run init only listens on the socket.
+                - '-h127.0.0.1'
                 - '-p${DB_PASSWORD}'
-            retries: 3
+            interval: 5s
+            retries: 20
             timeout: 5s
 networks:
     sail:
